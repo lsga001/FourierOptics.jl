@@ -64,7 +64,7 @@ function bluestein_scalar(
   u = fx_zfft*(z*lambda);
   v = fy_zfft*(z*lambda);
 
-  #P_shift(fxx, fyy) = exp(-im*2*pi*x_shift*fxx - im*2*pi*y_shift*fyy);
+  P_shift(fxx, fyy) = exp(-im*2*pi*x_shift*fxx - im*2*pi*y_shift*fyy);
 
   E = F0.(u, v') .* fft2_bluestein(E0 .* F.(xv, yv'), fx, fxs, fy, fys);
 
