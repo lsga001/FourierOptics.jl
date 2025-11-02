@@ -45,32 +45,14 @@ function bluestein_scalar(
   dx = xv[2] - xv[1];
   dy = yv[2] - yv[1];
 
-  fxs = 1/dx;
-  fys = 1/dy;
+  fxs = lambda*z/dx;
+  fx = uv .+ fxs/2;
+  fys = lambda*z/dy;
+  fy = vv .+ fys/2;
 
-  fx = uv./(z*lambda);
-  fy = vv./(z*lambda);
+  E = dx*dy*F0.(uv, vv') .* fft2_bluestein(E0 .* F.(xv, yv'), fx, fxs, fy, fys);
 
-  dfx = 1/(xv[end]-xv[1]);
-  dfy = 1/(yv[end]-yv[1]);
-
-  fx_zfft = fftfreq_bluestein(fx[1], fx[end], Mx);
-  fy_zfft = fftfreq_bluestein(fy[1], fy[end], My);
-  dfx_zfft = fx_zfft[2] - fx_zfft[1];
-  dfy_zfft = fy_zfft[2] - fy_zfft[1];
-  x_shift = xv[1];
-  y_shift = yv[1];
- 
-  u = fx_zfft*(z*lambda);
-  v = fy_zfft*(z*lambda);
-
-  P_shift(fxx, fyy) = exp(-im*2*pi*x_shift*fxx - im*2*pi*y_shift*fyy);
-
-  E = F0.(u, v') .* fft2_bluestein(E0 .* F.(xv, yv'), fx, fxs, fy, fys);
-
-  E = dx*dy*P_shift.(fx_zfft, fy_zfft') .* E;
-
-  return u, v, MonoBeam(E, nu)
+  return uv, vv, MonoBeam(E, nu)
 end
 
 function fft2_bluestein(U, fx, fxs, fy, fys)
@@ -85,9 +67,9 @@ end
 
 function fft_bluestein(x,f1,f2,fs,M;axis=1)
   """
-  Based almost 1 to 1 on the code of Rafael Fuente in his Github 
+  Based on the code of Rafael Fuente in his Github 
   repository "diffractsim" and the relevant papers with some 
-  minor modifications.
+  adaptations for julia.
   """ 
   if axis == 1
     x = permutedims(x, [1,2]);
@@ -97,16 +79,21 @@ function fft_bluestein(x,f1,f2,fs,M;axis=1)
 
   N = size(x,1); # input size along first dimension
 
-  phi1 = 2*pi*f1/fs;
-  phi2 = 2*pi*f2/fs;
+  f11=f1 + (M*fs + f2 - f1)/(2*M);
+  f22=f2 + (M*fs + f2 - f1)/(2*M);
+
+  phi1 = 2*pi*f11/fs;
+  phi2 = 2*pi*f22/fs;
 
   A0 = 1; W0 = 1;
 
   A = A0*exp(im * phi1);
   W = W0*exp(-im * (phi2-phi1)/M);
 
-  fv = range(f1, f2, M);
-  X = mapslices(u->czt(u,M,A,W), x; dims=1);
+  fv = range(f11, f22, M);
+  M_shift = -N/2+1/2;
+  P_shift = exp.(-im*2*pi*fv*M_shift/fs);
+  X = mapslices(u->P_shift .* czt(u,M,A,W), x; dims=1);
 
   if axis == 1
     X = permutedims(X, [1,2]);
@@ -119,7 +106,7 @@ end
 
 function fftfreq_bluestein(f1, f2, M)
   df = (f2 - f1) / (M-1);
-  return f1 .+ range(0,M-1).*df
+  return f1 .+ range(0,stop=M-1).*df
 end
 
 function czt(x, M, A, W)
