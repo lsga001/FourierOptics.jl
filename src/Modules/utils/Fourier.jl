@@ -62,7 +62,7 @@ function fft2_bluestein(U, fx, fxs, fy, fys)
   fy1 = fy[1];
   fy2 = fy[end];
   My = length(fy);
-  return fft_bluestein(fft_bluestein(U, fx1, fx2, fxs, Mx; axis=1), fy1, fy2, fys, My; axis=2)
+  return fft_bluestein(fft_bluestein(U,fx1,fx2,fxs,Mx;axis=1),fy1,fy2,fys,My;axis=2)
 end
 
 function fft_bluestein(x,f1,f2,fs,M;axis=1)
@@ -81,6 +81,8 @@ function fft_bluestein(x,f1,f2,fs,M;axis=1)
 
   f11=f1 + (M*fs + f2 - f1)/(2*M);
   f22=f2 + (M*fs + f2 - f1)/(2*M);
+  #f11 = f1;
+  #f22 = f2;
 
   phi1 = 2*pi*f11/fs;
   phi2 = 2*pi*f22/fs;
@@ -90,6 +92,7 @@ function fft_bluestein(x,f1,f2,fs,M;axis=1)
   A = A0*exp(im * phi1);
   W = W0*exp(-im * (phi2-phi1)/M);
 
+  #fv = range(0,M-1,M)/M .* (f22-f11) .+ f11;
   fv = range(f11, f22, M);
   M_shift = -N/2+1/2;
   P_shift = exp.(-im*2*pi*fv*M_shift/fs);
@@ -113,7 +116,7 @@ function czt(x, M, A, W)
   """
   Compute the chirp z transform (czt) of x.
   """
-  N = length(x);
+  N = size(x,1);
 	X = zeros(ComplexF64, N);
 	r = zeros(ComplexF64, N);
 	c = zeros(ComplexF64, M);
@@ -184,13 +187,13 @@ function circulant_multiply(c, x)
 	"""
 	n = length(c);
 	#assert(length(x)=n)
-  C = fft(c);
-  X = fft(x);
+  C = fft(c, [1]);
+  X = fft(x, [1]);
 	Y = zeros(ComplexF64, n);
 	for i in range(1, n)
 		Y[i] = C[i]*X[i];
 	end
-  y = ifft(Y);
+  y = ifft(Y, [1]);
 	return y
 end
 
