@@ -64,11 +64,11 @@ function bluestein_scalar(
   u = fx_zfft*(z*lambda);
   v = fy_zfft*(z*lambda);
 
-  P_shift(fxx, fyy) = exp(-im*2*pi*x_shift*fxx - im*2*pi*y_shift*fyy);
+  #P_shift(fxx, fyy) = exp(-im*2*pi*x_shift*fxx - im*2*pi*y_shift*fyy);
 
-  E = F0.(u', v) .* fft2_bluestein(E0 .* F.(xv', yv), fx, fxs, fy, fys);
+  E = F0.(u, v') .* fft2_bluestein(E0 .* F.(xv, yv'), fx, fxs, fy, fys);
 
-  E = dx*dy*P_shift.(fx_zfft', fy_zfft) .* E;
+  E = dx*dy*P_shift.(fx_zfft, fy_zfft') .* E;
 
   return u, v, MonoBeam(E, nu)
 end
@@ -228,32 +228,5 @@ function ifft2(G, delta_f)
   N = size(G, 1);
   return ifftshift(ifft(ifftshift(G)))*(N*delta_f)^2;
 end
-
-#function czt(x, A, W, M)
-#  # simple algorithm
-#  k = range(0, length=M);
-#  X = zeros(M);
-#  z = A*W^(-k);
-#  for n in range(0, length=N)
-#    X += x[n] * z^(-n);
-#  end
-#end
-#
-#function chirpz(x,A,W,M)
-#  L = int(2^ceil(log2(M+N-1)));
-#  n = range(0,length=N);
-#  y = A^(-n) * W^(n^2/2) * x;
-#  Y = fft(y, L);
-#
-#  v = zeros(L);
-#  v[1:M] = W^(-n[1:M]^2/2);
-#  v[L-N+1:end] = W^(-n[N-1:0:end]^2/2);
-#  V = fft(v);
-#
-#  g = ifft(V*Y)[1:M];
-#  k = range(0, M);
-#  g *= W^(k^2/2);
-#  return g;
-#end
 
 end
